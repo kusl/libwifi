@@ -1,0 +1,71 @@
+# This is a GitHub Actions workflow file.
+# It defines a "Continuous Integration" (CI) pipeline
+# that will build and test the libwifi project.
+#
+# To use this:
+# 1. Create a directory named ".github" in the root of your repository.
+# 2. Inside that, create a directory named "workflows".
+# 3. Save this file as "ci.yml" (or any .yml name) inside .github/workflows/
+
+name: Build and Test libwifi
+
+# Controls when the action will run.
+# This triggers the workflow on push or pull request events
+# but only for the "main" branch.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel.
+jobs:
+  # This workflow contains a single job called "build-and-test"
+  build-and-test:
+    # The type of runner that the job will run on
+    runs-on: ubuntu-latest
+
+    # Steps represent a sequence of tasks that will be executed as part of the job
+    steps:
+      # Step 1: Check out the repository's code
+      # This is equivalent to your 'git clone' command
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Step 2: Install build dependencies
+      # Ensures that cmake and build-essential (for make, g++, etc.) are available
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake
+
+      # Step 3: Run the complete build and test process
+      # This combines all your build commands into a single, logical step
+      - name: Build Library and Run Tests
+        run: |
+          # 1. Build the main library
+          echo "--- Building main library ---"
+          mkdir -p build
+          cd build
+          cmake ..
+          make
+          # We are skipping 'make test' here because your local log
+          # showed "make: *** No rule to make target 'test'. Stop."
+          # This matches the project structure, where tests are separate.
+          
+          # Go back to the project root
+          cd ..
+          
+          # 2. Build and run the tests
+          echo "--- Building and running tests ---"
+          mkdir -p test/build
+          cd test/build
+          cmake ..
+          make
+          
+          # 3. Run the tests using ctest for verbose output
+          # 'make test' is just a wrapper for 'ctest'.
+          # Using 'ctest --verbose' gives better logs in the CI.
+          echo "--- Running tests ---"
+          ctest --verbose
+
